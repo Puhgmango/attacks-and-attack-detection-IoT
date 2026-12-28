@@ -1,0 +1,17 @@
+# Cấu hình thật và bản sao do trình soạn thảo tạo
+.env
+.env.*
+!.env.example
+mediamtx.yml
+mediamtx.yaml
+mediamtx.yml.*
+mediamtx.yaml.*
+*~
+*.swp
+
+# Trạng thái đăng nhập, môi trường Python và bộ nhớ đệm
+dashboard_login_ips.json
+dashboard_login_ips.json.tmp
+.venv/
+__pycache__/
+*.py[cod]

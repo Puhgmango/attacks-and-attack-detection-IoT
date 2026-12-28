@@ -1,0 +1,37 @@
+# MediaMTX v1.23.0. Sao chép thành mediamtx.yml và sửa trên Raspberry Pi.
+# Chỉ mở RTSP trên địa chỉ LAN của Pi. Flask đọc HLS qua loopback.
+rtsp: true
+rtspAddress: "192.168.1.145:8554"
+rtspTransports: [tcp]
+rtspAuthMethods: [basic]
+hls: true
+hlsAddress: "127.0.0.1:8888"
+rtmp: false
+webrtc: false
+srt: false
+moq: false
+
+authMethod: internal
+authInternalUsers:
+  # Flask truy cập luồng imou ngay trên Pi.
+  - user: any
+    ips: ["127.0.0.1"]
+    permissions:
+      - action: read
+        path: imou
+
+  # Để xem RTSP qua LAN, đặt mật khẩu riêng rồi bỏ dấu # của 6 dòng sau.
+  # Điều chỉnh dải IP cho đúng mạng thử nghiệm.
+  # - user: imou_reader
+  #   pass: 'THAY_MAT_KHAU_DOC_RTSP'
+  #   ips: ["192.168.1.0/24"]
+  #   permissions:
+  #     - action: read
+  #       path: imou
+
+paths:
+  imou:
+    # Thay toàn bộ URL này bằng nguồn RTSP thật của camera trong bản riêng.
+    source: "rtsp://192.168.1.115:554/THAY_DUONG_DAN_CAMERA"
+    sourceOnDemand: true
+    rtspTransport: tcp
