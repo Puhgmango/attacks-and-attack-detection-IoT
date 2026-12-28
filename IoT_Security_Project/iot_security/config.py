@@ -1,8 +1,21 @@
 """Cấu hình hệ thống IoT Security Dashboard."""
 import os
+from pathlib import Path as _Path
 
-# ======= CAU HINH =======
-# PC A: brute-force RTSP; PC B: DoS/DDoS; Raspberry Pi (PC C): may chu duoc bao ve.
+from dotenv import load_dotenv as _load_dotenv
+
+
+# Chỉ đọc cấu hình của dự án. Biến đã đặt trong môi trường được ưu tiên.
+_env_file = _Path(__file__).resolve().parents[1] / ".env"
+if _env_file.is_file():
+    _load_dotenv(_env_file, override=False, interpolate=False)
+    _required = ("ADMIN_PASSWORD", "USER1_PASSWORD", "USER2_PASSWORD", "FLASK_SECRET_KEY")
+    _missing = [key for key in _required if not os.getenv(key, "").strip()]
+    if _missing:
+        raise ValueError("Cần điền các biến trong .env trước khi chạy: " + ", ".join(_missing))
+
+# Laptop A kiểm thử DoS/DDoS. Laptop B kiểm thử xác thực web và RTSP.
+# Raspberry Pi 5 (PC C) chạy MediaMTX và dashboard giám sát.
 THRESHOLD = int(os.getenv("BRUTE_FORCE_LIMIT", "5"))
 TIME_WINDOW = int(os.getenv("BRUTE_FORCE_WINDOW", "10"))
 # Tuy chon: gioi han bo dem "nhieu nguon" chi theo danh sach IP alias biet truoc.

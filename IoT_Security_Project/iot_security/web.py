@@ -484,11 +484,12 @@ HTML_PAGE = HTML_PAGE.replace("/*__CAMERA_JS__*/", CAMERA_JS)
 CAMERA_PAGE = CAMERA_PAGE.replace("/*__CAMERA_JS__*/", CAMERA_JS)
 
 
+@app.route("/login", methods=["GET", "POST"])
 def login():
     client_ip = request.remote_addr or "0.0.0.0"
     # Kiem tra block truoc ca session dang nhap san: IP da bi chan khong duoc
     # tiep tuc vao he thong hoac dang nhap lai bang mat khau dung.
-    if _is_ip_blocked(client_ip):
+    if core._is_ip_blocked(client_ip):
         abort(403)
     if session.get("dashboard_logged_in"):
         return redirect(url_for("index"))
@@ -500,7 +501,7 @@ def login():
     if request.method == "POST":
         now = time.time()
         is_saved_login_ip = client_ip in subnet_exempt_ips
-        _trim_times(web_failed_logins[client_ip], now, WEB_LOGIN_WINDOW)
+        core._trim_times(web_failed_logins[client_ip], now, WEB_LOGIN_WINDOW)
         username = request.form.get("username", "")
         password = request.form.get("password", "")
         credentials_ok = (username in USERS and
@@ -508,9 +509,9 @@ def login():
         if len(web_failed_logins[client_ip]) >= WEB_LOGIN_LIMIT:
             # Da du 5 lan sai trong cua so thoi gian: khong cho phep bo qua
             # nguong chi vi IP nay tung dang nhap thanh cong truoc day.
-            _raise_attack_alert(client_ip, "Brute-force Dashboard",
-                                len(web_failed_logins[client_ip]), WEB_LOGIN_WINDOW,
-                                "web_login_threshold")
+            core._raise_attack_alert(client_ip, "Brute-force Dashboard",
+                                     len(web_failed_logins[client_ip]), WEB_LOGIN_WINDOW,
+                                     "web_login_threshold")
             abort(403)
 
         # Chi dem cac lan dang nhap SAI de phat hien brute-force phan tan.
@@ -547,11 +548,11 @@ def login():
             print(f"[SECURITY] {client_ip} do DUNG tai khoan '{username}' vao dashboard nhung dang "
                   f"trong luc co dau hieu brute-force ({len(involved_ips)} IP khac nhau trong "
                   f"{WEB_LOGIN_WINDOW}s) -> KHONG cho dang nhap, tien hanh chan.")
-            _raise_attack_alert(client_ip, "Brute-force Dashboard",
-                                max(len(web_failed_logins[client_ip]), len(involved_ips)),
-                                WEB_LOGIN_WINDOW, "web_login_success_during_attack")
+            core._raise_attack_alert(client_ip, "Brute-force Dashboard",
+                                     max(len(web_failed_logins[client_ip]), len(involved_ips)),
+                                     WEB_LOGIN_WINDOW, "web_login_success_during_attack")
             if len(involved_ips) >= WEB_SUSPICIOUS_LOGIN_DISTINCT_IPS:
-                _web_login_group_block(involved_ips, reason="web_login_distributed_multi_ip")
+                core._web_login_group_block(involved_ips, reason="web_login_distributed_multi_ip")
             abort(403)
 
         if credentials_ok:
@@ -579,20 +580,20 @@ def login():
         web_failed_logins[client_ip].append(now)
         count = len(web_failed_logins[client_ip])
         if count >= WEB_LOGIN_LIMIT:
-            _raise_attack_alert(client_ip, "Brute-force Dashboard", count, WEB_LOGIN_WINDOW,
-                                "web_login_threshold")
+            core._raise_attack_alert(client_ip, "Brute-force Dashboard", count, WEB_LOGIN_WINDOW,
+                                     "web_login_threshold")
             abort(403)
 
         # Kiem tra nguong PHAN TAN: nhieu IP khac nhau cung dang nhap sai.
         if len(involved_ips) >= WEB_DISTINCT_IP_THRESHOLD and not core.web_distributed_alerted:
             core.web_distributed_alerted = True
-            _raise_attack_alert("MULTIPLE SOURCES", "Brute-force Dashboard phan tan",
-                                len(involved_ips), WEB_LOGIN_WINDOW,
-                                "web_login_distributed_multi_ip", global_event=True,
-                                source_ips=involved_ips)
+            core._raise_attack_alert("MULTIPLE SOURCES", "Brute-force Dashboard phan tan",
+                                     len(involved_ips), WEB_LOGIN_WINDOW,
+                                     "web_login_distributed_multi_ip", global_event=True,
+                                     source_ips=involved_ips)
             print(f"[DISTRIBUTED DETECT] Dashboard: {len(involved_ips)} IP khac nhau; "
                   f"nguon: {involved_ips}")
-            _web_login_group_block(involved_ips, reason="web_login_distributed_multi_ip")
+            core._web_login_group_block(involved_ips, reason="web_login_distributed_multi_ip")
         elif core.web_distributed_alerted and not is_saved_login_ip:
             # Da canh bao roi: chan luon IP moi tiep tuc xuat hien.
             block_ip(client_ip, reason="web_login_distributed_multi_ip")
